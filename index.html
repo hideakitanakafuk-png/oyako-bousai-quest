@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>親子で防災クエスト</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  button { min-height: 2rem; }
+  body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+</style>
+<style>
+  :root{
+    --bg:#fdf6e9; --bg2:#f7ead2; --card:#fffdf7; --ink:#26324a; --ink-soft:#5a657d;
+    --navy:#22365e; --navy2:#16264a; --amber:#f2a541; --amber-deep:#d97f16;
+    --teal:#2a9d8f; --teal-deep:#1d7a6e; --coral:#e76f51; --sky:#a8d8ea;
+    --line:#e8dcc4; --choice:#ffffff; --choice-line:#e3d5b8; --shadow:0 10px 28px rgba(90,64,20,.14);
+    --fb-bg:#fdf1da; --step-bg:#e6f4f1;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#101c36; --bg2:#0b1428; --card:#1a2949; --ink:#f2ecd9; --ink-soft:#b9c2d8;
+      --navy:#2c4472; --navy2:#0b1428; --amber:#f6b356; --amber-deep:#f2a541;
+      --teal:#3dbfa9; --teal-deep:#5fd3bf; --coral:#f08a6b; --sky:#7fb8d8;
+      --line:#2e4066; --choice:#22335a; --choice-line:#3a4f7d; --shadow:0 10px 28px rgba(0,0,0,.4);
+      --fb-bg:#2a3350; --step-bg:#173a36;
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; color:var(--ink);
+    font-family:"Noto Sans JP",sans-serif; font-size:17px; line-height:1.75;
+    background:
+      radial-gradient(2px 2px at 12% 8%, rgba(242,165,65,.5) 50%, transparent 51%),
+      radial-gradient(2px 2px at 88% 14%, rgba(42,157,143,.45) 50%, transparent 51%),
+      radial-gradient(2px 2px at 70% 4%, rgba(231,111,81,.4) 50%, transparent 51%),
+      linear-gradient(180deg,var(--bg),var(--bg2));
+    min-height:100dvh;
+  }
+  h1,h2,h3,.maru{font-family:"Zen Maru Gothic","Noto Sans JP",sans-serif}
+  ruby rt{font-size:.52em; font-weight:500; color:var(--ink-soft)}
+  .wrap{max-width:640px;margin:0 auto;padding:18px 16px 40px}
+
+  /* ---- progress map ---- */
+  .mapbar{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:14px 16px 10px;box-shadow:var(--shadow)}
+  .mapbar .cap{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--ink-soft);font-weight:700}
+  .mapbar .cap b{color:var(--amber-deep);font-size:15px}
+  .path{position:relative;display:flex;justify-content:space-between;margin:12px 6px 4px}
+  .path::before{content:"";position:absolute;left:20px;right:20px;top:19px;border-top:4px dotted var(--choice-line)}
+  .path .fill{position:absolute;left:20px;top:19px;border-top:4px solid var(--amber);transition:width .6s ease;width:0}
+  .node{position:relative;z-index:1;text-align:center;width:44px}
+  .node .dot{width:40px;height:40px;margin:0 auto;border-radius:50%;background:var(--choice);border:3px solid var(--choice-line);
+    display:flex;align-items:center;justify-content:center;font-family:"Zen Maru Gothic";font-weight:900;color:var(--ink-soft);font-size:16px;transition:all .3s}
+  .node .lbl{font-size:10.5px;font-weight:700;color:var(--ink-soft);margin-top:3px;line-height:1.3}
+  .node.done .dot{background:var(--teal);border-color:var(--teal);color:#fff}
+  .node.now .dot{background:var(--amber);border-color:var(--amber-deep);color:#fff;transform:scale(1.18);box-shadow:0 4px 14px rgba(242,165,65,.55)}
+  .node.now .lbl{color:var(--amber-deep)}
+
+  /* ---- screens ---- */
+  .screen{display:none}
+  .screen.active{display:block;animation:pop .45s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion: reduce){
+    .screen.active{animation:none}
+    .bob,.rain line,.twinkle{animation:none !important}
+    .path .fill{transition:none}
+  }
+
+  .hero{text-align:center;padding:26px 6px 6px}
+  .hero .kicker{display:inline-block;background:var(--navy);color:#ffe9c4;font-weight:700;font-size:13px;
+    padding:5px 16px;border-radius:999px;letter-spacing:.08em}
+  .hero h1{font-size:clamp(34px,9vw,48px);font-weight:900;line-height:1.3;margin:16px 0 6px;color:var(--navy)}
+  @media (prefers-color-scheme: dark){.hero h1{color:#ffe9c4}}
+  .hero h1 .hl{color:var(--amber-deep);position:relative;white-space:nowrap}
+  .hero p.lead{font-size:18px;color:var(--ink-soft);margin:8px auto 0;max-width:30em}
+  .hero-art{margin:10px auto 0;max-width:420px}
+  .bob{animation:bob 2.6s ease-in-out infinite;transform-origin:center}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+  .rain line{stroke:var(--sky);stroke-width:3;stroke-linecap:round;animation:fall 1.1s linear infinite}
+  @keyframes fall{0%{transform:translateY(-6px);opacity:0}25%{opacity:1}100%{transform:translateY(14px);opacity:0}}
+  .twinkle{animation:tw 2.2s ease-in-out infinite}
+  @keyframes tw{0%,100%{opacity:.25}50%{opacity:1}}
+
+  .howto{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:18px 20px;margin:18px 0;box-shadow:var(--shadow)}
+  .howto h2{font-size:19px;margin:0 0 8px}
+  .howto ul{margin:0;padding-left:1.2em}
+  .howto li{margin:4px 0}
+  .howto li::marker{color:var(--amber)}
+
+  .big-btn{display:block;width:100%;border:none;cursor:pointer;border-radius:18px;padding:18px 20px;
+    font-family:"Zen Maru Gothic";font-weight:900;font-size:21px;color:#fff;
+    background:linear-gradient(180deg,var(--amber),var(--amber-deep));
+    box-shadow:0 6px 0 #b25f0a,0 12px 24px rgba(217,127,22,.35);transition:transform .12s,box-shadow .12s}
+  .big-btn:active{transform:translateY(4px);box-shadow:0 2px 0 #b25f0a}
+  .big-btn.teal{background:linear-gradient(180deg,var(--teal),var(--teal-deep));box-shadow:0 6px 0 #14564c,0 12px 24px rgba(42,157,143,.35)}
+  .big-btn.teal:active{box-shadow:0 2px 0 #14564c}
+  .ghost-btn{display:block;width:100%;background:none;border:2px solid var(--choice-line);color:var(--ink-soft);
+    border-radius:16px;padding:14px;font-family:"Zen Maru Gothic";font-weight:700;font-size:16px;cursor:pointer;margin-top:12px}
+
+  /* ---- stage ---- */
+  .stage-head{margin:22px 0 0;text-align:center}
+  .stage-tag{display:inline-block;background:var(--coral);color:#fff;font-family:"Zen Maru Gothic";font-weight:900;
+    font-size:14px;padding:4px 18px;border-radius:999px;letter-spacing:.1em}
+  .stage-head h2{font-size:clamp(25px,6.5vw,32px);font-weight:900;margin:12px 0 0;line-height:1.4}
+  .scene-art{margin:14px auto 0;max-width:460px;background:linear-gradient(180deg,var(--navy),var(--navy2));
+    border-radius:24px;padding:8px 6px 0;overflow:hidden;box-shadow:var(--shadow)}
+  .scene-art svg{display:block;width:100%;height:auto}
+  .story{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:18px 20px;margin:16px 0 6px;box-shadow:var(--shadow)}
+  .story p{margin:0}
+  .story .q{font-family:"Zen Maru Gothic";font-weight:900;font-size:20px;margin-top:12px;color:var(--amber-deep)}
+
+  .choices{display:grid;gap:12px;margin:16px 0 4px}
+  .choice{display:flex;gap:14px;align-items:flex-start;text-align:left;width:100%;cursor:pointer;
+    background:var(--choice);border:3px solid var(--choice-line);border-radius:18px;padding:16px 16px;
+    font-family:inherit;font-size:17px;line-height:1.6;color:var(--ink);transition:border-color .15s,transform .12s}
+  .choice:hover{border-color:var(--amber)}
+  .choice:active{transform:scale(.985)}
+  .choice .letter{flex:none;width:38px;height:38px;border-radius:12px;background:var(--navy);color:#ffe9c4;
+    font-family:"Zen Maru Gothic";font-weight:900;font-size:19px;display:flex;align-items:center;justify-content:center;margin-top:1px}
+  .choice .t{font-weight:700}
+  .choice .s{display:block;font-size:14.5px;color:var(--ink-soft);font-weight:400;margin-top:2px}
+  .choice.picked{border-color:var(--amber);background:var(--fb-bg)}
+  .choice.picked .letter{background:var(--amber-deep);color:#fff}
+  .choice:disabled{cursor:default;opacity:.55}
+  .choice.picked:disabled{opacity:1}
+
+  .feedback{display:none;margin:18px 0 6px;border-radius:20px;padding:18px 20px;background:var(--fb-bg);
+    border:2px dashed var(--amber)}
+  .feedback.show{display:block;animation:pop .45s ease}
+  .feedback h3{margin:0 0 6px;font-size:19px;font-weight:900}
+  .feedback h3 .pen{display:inline-block;vertical-align:-6px;margin-right:6px}
+  .feedback p{margin:0 0 10px}
+  .feedback .more{background:var(--card);border-radius:14px;padding:12px 16px;margin-top:12px}
+  .feedback .more b{color:var(--teal-deep)}
+  .feedback .more p{margin:2px 0 0}
+  .next-row{margin-top:18px}
+
+  /* ---- final / clear ---- */
+  .step-choices{display:grid;gap:12px;margin:16px 0}
+  @media(min-width:560px){.step-choices{grid-template-columns:1fr 1fr}}
+  .step-choice{text-align:left;cursor:pointer;background:var(--choice);border:3px solid var(--choice-line);
+    border-radius:18px;padding:16px;font-family:inherit;color:var(--ink);font-size:16px;line-height:1.6}
+  .step-choice:hover{border-color:var(--teal)}
+  .step-choice .ic{display:inline-block;background:var(--teal);color:#fff;font-family:'Zen Maru Gothic';font-weight:900;font-size:13px;padding:2px 12px;border-radius:999px;margin-bottom:8px}
+  .step-choice .t{font-family:"Zen Maru Gothic";font-weight:900;font-size:18px;display:block}
+  .step-choice .s{color:var(--ink-soft);font-size:14.5px}
+
+  .clear-card{background:var(--card);border:3px solid var(--amber);border-radius:26px;padding:26px 22px;
+    margin:22px 0 16px;text-align:center;box-shadow:var(--shadow);position:relative;overflow:hidden}
+  .clear-card::before{content:"";position:absolute;inset:8px;border:2px dashed var(--line);border-radius:19px;pointer-events:none}
+  .clear-card .stamp{display:inline-block;border:3px solid var(--coral);color:var(--coral);border-radius:12px;
+    font-family:"Zen Maru Gothic";font-weight:900;font-size:15px;padding:3px 16px;transform:rotate(-4deg);letter-spacing:.15em}
+  .clear-card h2{font-size:clamp(28px,7vw,36px);font-weight:900;margin:14px 0 4px}
+  .clear-card .today{background:var(--step-bg);border-radius:16px;padding:16px 18px;margin:16px 4px 6px}
+  .clear-card .today .cap{font-size:13px;font-weight:700;color:var(--teal-deep);letter-spacing:.1em}
+  .clear-card .today .val{font-family:"Zen Maru Gothic";font-weight:900;font-size:22px;line-height:1.5;margin-top:4px}
+  .clear-card .today p{margin:6px 0 0;font-size:15px;color:var(--ink-soft)}
+  .recap{text-align:left;margin:18px 6px 4px}
+  .recap h3{font-size:16px;margin:0 0 8px;text-align:center;color:var(--ink-soft)}
+  .recap ol{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+  .recap li{display:flex;gap:10px;align-items:baseline;background:var(--fb-bg);border-radius:12px;padding:9px 14px;font-size:15px}
+  .recap li .n{flex:none;font-family:"Zen Maru Gothic";font-weight:900;color:var(--amber-deep)}
+  .message{background:var(--navy);color:#fdf3dd;border-radius:22px;padding:24px 22px;margin:16px 0;text-align:center}
+  .message .main{font-family:"Zen Maru Gothic";font-weight:900;font-size:clamp(20px,5.4vw,25px);line-height:1.65;margin:0}
+  .message p{margin:12px 0 0;font-size:15.5px;color:#cfd9ee}
+  .note{font-size:14px;color:var(--ink-soft);background:var(--card);border:2px solid var(--line);
+    border-radius:16px;padding:14px 18px;margin:16px 0}
+  .note p{margin:0}
+  footer{text-align:center;color:var(--ink-soft);font-size:13.5px;margin-top:28px;line-height:1.9}
+  footer .atp{font-family:"Zen Maru Gothic";font-weight:900;font-size:15px;color:var(--ink)}
+  .confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:50}
+  .confetti i{position:absolute;top:-14px;width:10px;height:14px;border-radius:3px;animation:drop linear forwards}
+  @keyframes drop{to{transform:translateY(110dvh) rotate(640deg)}}
+</style>
+</head>
+<body>
+
+<!-- penguin symbol -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="penguin">
+      <ellipse cx="50" cy="58" rx="34" ry="40" fill="#2b3a55"/>
+      <ellipse cx="50" cy="66" rx="22" ry="29" fill="#fff8ec"/>
+      <ellipse cx="17" cy="62" rx="8" ry="20" fill="#2b3a55" transform="rotate(18 17 62)"/>
+      <ellipse cx="83" cy="62" rx="8" ry="20" fill="#2b3a55" transform="rotate(-18 83 62)"/>
+      <circle cx="39" cy="40" r="4.5" fill="#fff"/><circle cx="61" cy="40" r="4.5" fill="#fff"/>
+      <circle cx="39.8" cy="40.8" r="2.3" fill="#22304a"/><circle cx="61.8" cy="40.8" r="2.3" fill="#22304a"/>
+      <path d="M43 48 Q50 55 57 48 Q50 51 43 48Z" fill="#f2a541"/>
+      <circle cx="30" cy="50" r="5" fill="#f6b8a0" opacity=".8"/><circle cx="70" cy="50" r="5" fill="#f6b8a0" opacity=".8"/>
+      <ellipse cx="38" cy="99" rx="10" ry="4.5" fill="#f2a541"/><ellipse cx="62" cy="99" rx="10" ry="4.5" fill="#f2a541"/>
+      <path d="M28 24 Q50 8 72 24 L68 31 Q50 19 32 31Z" fill="#e76f51"/>
+      <circle cx="50" cy="13" r="6" fill="#fdf3dd"/>
+    </g>
+    <g id="penguin-small">
+      <ellipse cx="50" cy="58" rx="32" ry="38" fill="#5b7299"/>
+      <ellipse cx="50" cy="66" rx="20" ry="27" fill="#fff8ec"/>
+      <ellipse cx="19" cy="62" rx="7" ry="18" fill="#5b7299" transform="rotate(18 19 62)"/>
+      <ellipse cx="81" cy="62" rx="7" ry="18" fill="#5b7299" transform="rotate(-18 81 62)"/>
+      <circle cx="40" cy="42" r="4" fill="#fff"/><circle cx="60" cy="42" r="4" fill="#fff"/>
+      <circle cx="40.8" cy="42.8" r="2" fill="#22304a"/><circle cx="60.8" cy="42.8" r="2" fill="#22304a"/>
+      <path d="M44 50 Q50 56 56 50 Q50 52.5 44 50Z" fill="#f2a541"/>
+      <circle cx="32" cy="51" r="4.5" fill="#f6b8a0" opacity=".8"/><circle cx="68" cy="51" r="4.5" fill="#f6b8a0" opacity=".8"/>
+      <ellipse cx="39" cy="97" rx="9" ry="4" fill="#f2a541"/><ellipse cx="61" cy="97" rx="9" ry="4" fill="#f2a541"/>
+      <path d="M30 27 Q50 12 70 27 L66 33 Q50 22 34 33Z" fill="#2a9d8f"/>
+      <circle cx="50" cy="16" r="5.5" fill="#fdf3dd"/>
+    </g>
+  </defs>
+</svg>
+
+<div class="wrap">
+
+  <!-- progress -->
+  <div class="mapbar" id="mapbar" hidden>
+    <div class="cap"><span>ぼうさいクエストの地図</span><span id="mapcap"><b>ステージ 1</b> / 5</span></div>
+    <div class="path" id="path">
+      <div class="fill" id="pathfill"></div>
+    </div>
+  </div>
+
+  <!-- START -->
+  <section class="screen active" id="scr-start">
+    <div class="hero">
+      <span class="kicker">おやこで あそんで かんがえる</span>
+      <h1>親子で<br><span class="hl">防災クエスト</span></h1>
+      <p class="lead">大雨の夜、あなたならどうする？<br>5つの場面を、親子で選んで進む小さな冒険です。</p>
+      <div class="hero-art" aria-hidden="true">
+        <svg viewBox="0 0 420 210">
+          <circle cx="356" cy="42" r="24" fill="#f7d774"/>
+          <circle cx="346" cy="36" r="21" fill="var(--bg)" opacity=".0"/>
+          <g fill="#f2a541">
+            <path class="twinkle" d="M40 30l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/>
+            <path class="twinkle" style="animation-delay:.7s" d="M310 86l2.4 6.4 6.4 2.4-6.4 2.4-2.4 6.4-2.4-6.4-6.4-2.4 6.4-2.4z"/>
+            <path class="twinkle" style="animation-delay:1.3s" d="M84 92l2 5.4 5.4 2-5.4 2-2 5.4-2-5.4-5.4-2 5.4-2z"/>
+          </g>
+          <path d="M0 196 Q105 168 210 190 T420 186 V210 H0Z" fill="#2a9d8f" opacity=".28"/>
+          <path d="M0 204 Q120 182 240 200 T420 198 V210 H0Z" fill="#2a9d8f" opacity=".4"/>
+          <g class="bob"><use href="#penguin" x="118" y="66" width="110" height="114"/></g>
+          <g class="bob" style="animation-delay:.9s"><use href="#penguin-small" x="222" y="104" width="78" height="81"/></g>
+          <g>
+            <rect x="52" y="150" width="34" height="42" rx="9" fill="#e76f51"/>
+            <rect x="60" y="138" width="18" height="16" rx="7" fill="none" stroke="#c2502f" stroke-width="5"/>
+            <rect x="60" y="164" width="18" height="16" rx="4" fill="#fdf3dd"/>
+          </g>
+          <path d="M316 196 q6-26 22-34 q-2 20-12 30 q14-4 22-16 q2 22-14 30z" fill="#2a9d8f"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="howto">
+      <h2>あそびかた</h2>
+      <ul>
+        <li>場面はぜんぶで <b>5つ</b>。それぞれ <b>3つの選択肢</b> から、親子で相談して1つ選びます。</li>
+        <li><b>正解・不正解はありません。</b>選ぶと「その選択だと何が起きるか」が返ってきます。</li>
+        <li>ちがう選択も気になったら、あとでもう一度遊んで比べてみてください。</li>
+        <li>最後に「今日できる一歩」を1つ選んでクリアです。</li>
+      </ul>
+    </div>
+
+    <button class="big-btn" id="btn-start">クエストをはじめる ▶</button>
+    <p style="text-align:center;color:var(--ink-soft);font-size:14px;margin:14px 0 0">
+      所要時間は5分ほど。お子さんと声に出して相談しながらどうぞ。
+    </p>
+  </section>
+
+  <!-- STAGE (rendered by JS) -->
+  <section class="screen" id="scr-stage" aria-live="off">
+    <div class="stage-head">
+      <span class="stage-tag" id="stage-tag">ステージ 1</span>
+      <h2 id="stage-title"></h2>
+    </div>
+    <div class="scene-art" id="scene-art" aria-hidden="true"></div>
+    <div class="story">
+      <p id="stage-story"></p>
+      <p class="q" id="stage-q"></p>
+    </div>
+    <div class="choices" id="choices"></div>
+    <div class="feedback" id="feedback" aria-live="polite">
+      <h3 id="fb-title"></h3>
+      <p id="fb-body"></p>
+      <div class="more">
+        <b>もう一歩考えると…</b>
+        <p id="fb-more"></p>
+      </div>
+      <div class="next-row">
+        <button class="big-btn teal" id="btn-next">つぎのステージへ ▶</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- FINAL STEP -->
+  <section class="screen" id="scr-final">
+    <div class="stage-head">
+      <span class="stage-tag" style="background:var(--teal)">さいごの選択</span>
+      <h2>今日できる一歩を<br>1つ選ぼう</h2>
+    </div>
+    <div class="story">
+      <p>5つの場面を旅してきました。大きな備えは、今日の小さな一歩から。家族で「これならできそう」と思うものを1つ選んでください。</p>
+    </div>
+    <div class="step-choices" id="step-choices"></div>
+  </section>
+
+  <!-- CLEAR -->
+  <section class="screen" id="scr-clear">
+    <div class="clear-card">
+      <span class="stamp">クエスト クリア</span>
+      <div aria-hidden="true" style="margin-top:6px">
+        <svg viewBox="0 0 220 96" style="width:190px;max-width:70%">
+          <g class="bob"><use href="#penguin" x="28" y="2" width="82" height="85"/></g>
+          <g class="bob" style="animation-delay:.8s"><use href="#penguin-small" x="112" y="26" width="62" height="64"/></g>
+        </svg>
+      </div>
+      <h2>よく考えました！</h2>
+      <p style="margin:0;color:var(--ink-soft)">正解を当てるゲームではなく、<br>家族で考えるきっかけの旅でした。</p>
+      <div class="today">
+        <div class="cap">わが家の「今日できる一歩」</div>
+        <div class="val" id="today-val"></div>
+        <p id="today-sub"></p>
+      </div>
+      <div class="recap">
+        <h3>─ きょうの選択の記録 ─</h3>
+        <ol id="recap-list"></ol>
+      </div>
+    </div>
+
+    <div class="message">
+      <p class="main">共助は、強制じゃない。<br>できる範囲と役割を<br>話し合うことから。</p>
+      <p>まず自分と家族の安全。それから、できることを、できる範囲で。顔の見える関係が、まちの備えになります。</p>
+    </div>
+
+    <div class="note">
+      <p><b>大切なお知らせ：</b>このクエストは考えるきっかけのためのものです。実際の避難の判断は、お住まいの自治体が出す避難情報と、ハザードマップで確認してください。避難所や避難経路は地域によって違います。</p>
+    </div>
+
+    <button class="big-btn" id="btn-again">ちがう選択でもう一度あそぶ</button>
+    <button class="ghost-btn" id="btn-top">さいしょに戻る</button>
+  </section>
+
+  <footer>
+    <div class="atp">ATP（あたっぷ）</div>
+    親子で防災クエスト ─ 防災ラボ
+  </footer>
+</div>
+
+<script>
+var SCENES_ART = {
+  rain:
+  '<svg viewBox="0 0 460 200">' +
+    '<circle cx="398" cy="38" r="20" fill="#f7d774"/>' +
+    '<g class="rain">' +
+      [30,70,110,150,190,230,270,310,350].map(function(x,i){
+        return '<line x1="'+x+'" y1="'+(8+(i%3)*10)+'" x2="'+(x-8)+'" y2="'+(30+(i%3)*10)+'" style="animation-delay:'+(i*0.13)+'s"/>';
+      }).join('') +
+    '</g>' +
+    '<path d="M120 108 L230 44 L340 108Z" fill="#e76f51"/>' +
+    '<rect x="142" y="104" width="176" height="72" rx="6" fill="#fdf3dd"/>' +
+    '<rect x="168" y="122" width="40" height="34" rx="4" fill="#f7d774"/>' +
+    '<rect x="252" y="122" width="40" height="34" rx="4" fill="#f7d774"/>' +
+    '<rect x="218" y="128" width="26" height="48" rx="4" fill="#8a5a3b"/>' +
+    '<path d="M0 182 Q60 168 120 180 T240 180 T360 178 T460 180 V200 H0Z" fill="#3d7ea6"/>' +
+    '<path d="M0 192 Q80 182 160 190 T320 190 T460 190 V200 H0Z" fill="#2f6a8f"/>' +
+    '<use href="#penguin-small" x="356" y="118" width="56" height="58"/>' +
+  '</svg>',
+  quake:
+  '<svg viewBox="0 0 460 200">' +
+    '<rect x="0" y="168" width="460" height="32" fill="#0e1a33"/>' +
+    '<g transform="rotate(-14 110 168)"><rect x="76" y="66" width="68" height="102" rx="6" fill="#8a5a3b"/><rect x="86" y="80" width="48" height="10" fill="#a9744f"/><rect x="86" y="104" width="48" height="10" fill="#a9744f"/><rect x="86" y="128" width="48" height="10" fill="#a9744f"/></g>' +
+    '<rect x="96" y="150" width="26" height="8" rx="3" fill="#e76f51" transform="rotate(24 109 154)"/>' +
+    '<rect x="150" y="158" width="26" height="8" rx="3" fill="#2a9d8f" transform="rotate(-18 163 162)"/>' +
+    '<path d="M330 60 l14 22 -10 4 16 24" fill="none" stroke="#f7d774" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<g><rect x="392" y="118" width="16" height="34" rx="5" fill="#f2a541"/><path d="M392 118 L368 84 L432 84 L408 118Z" fill="#f7d774" opacity=".35"/></g>' +
+    '<use href="#penguin" x="196" y="78" width="88" height="91"/>' +
+    '<use href="#penguin-small" x="282" y="110" width="58" height="60"/>' +
+  '</svg>',
+  apart:
+  '<svg viewBox="0 0 460 200">' +
+    '<path d="M60 160 C140 90 200 150 252 104 C300 62 360 92 402 58" fill="none" stroke="#f2a541" stroke-width="4" stroke-dasharray="2 12" stroke-linecap="round"/>' +
+    '<g><path d="M52 128 L86 104 L120 128Z" fill="#e76f51"/><rect x="62" y="126" width="48" height="38" rx="4" fill="#fdf3dd"/><rect x="80" y="140" width="14" height="24" fill="#8a5a3b"/></g>' +
+    '<g><rect x="330" y="66" width="96" height="66" rx="6" fill="#fdf3dd"/><path d="M324 68 L378 34 L432 68Z" fill="#2a9d8f"/><rect x="344" y="82" width="18" height="18" fill="#a8d8ea"/><rect x="394" y="82" width="18" height="18" fill="#a8d8ea"/><rect x="368" y="102" width="20" height="30" fill="#8a5a3b"/><circle cx="378" cy="52" r="8" fill="#fdf3dd"/><path d="M378 52v-5M378 52h4" stroke="#22365e" stroke-width="2.4" stroke-linecap="round"/></g>' +
+    '<use href="#penguin" x="150" y="96" width="70" height="73"/>' +
+    '<use href="#penguin-small" x="238" y="112" width="54" height="56"/>' +
+    '<g><rect x="222" y="34" width="34" height="56" rx="7" fill="#22365e" stroke="#a8d8ea" stroke-width="3"/><circle cx="239" cy="80" r="3.4" fill="#a8d8ea"/><path d="M230 52 q9-8 18 0M226 44 q13-11 26 0" fill="none" stroke="#f2a541" stroke-width="3.4" stroke-linecap="round"/></g>' +
+  '</svg>',
+  neighbor:
+  '<svg viewBox="0 0 460 200">' +
+    '<circle cx="66" cy="40" r="20" fill="#f7d774"/>' +
+    '<path d="M0 176 Q120 158 240 172 T460 168 V200 H0Z" fill="#2a9d8f" opacity=".5"/>' +
+    '<path d="M150 200 L216 168 L286 168 L340 200Z" fill="#e8dcc4" opacity=".85"/>' +
+    '<g><path d="M330 96 L382 62 L434 96Z" fill="#e76f51"/><rect x="344" y="94" width="76" height="58" rx="5" fill="#fdf3dd"/><rect x="370" y="116" width="22" height="36" fill="#8a5a3b"/></g>' +
+    '<use href="#penguin" x="96" y="82" width="84" height="87"/>' +
+    '<use href="#penguin-small" x="196" y="110" width="56" height="58"/>' +
+    '<g><ellipse cx="292" cy="128" rx="26" ry="32" fill="#7a8aa8"/><ellipse cx="292" cy="136" rx="16" ry="21" fill="#fff8ec"/><circle cx="284" cy="114" r="3.6" fill="#fff"/><circle cx="300" cy="114" r="3.6" fill="#fff"/><circle cx="284.7" cy="114.7" r="1.8" fill="#22304a"/><circle cx="300.7" cy="114.7" r="1.8" fill="#22304a"/><path d="M287 121 Q292 126 297 121 Q292 123 287 121Z" fill="#f2a541"/><path d="M318 118 q14 22 10 48" fill="none" stroke="#c9a86a" stroke-width="5" stroke-linecap="round"/><rect x="258" y="140" width="26" height="30" rx="6" fill="#2a9d8f"/></g>' +
+    '<path d="M186 78 q10-12 24-8M196 62 q14-10 28-2" fill="none" stroke="#f2a541" stroke-width="4" stroke-linecap="round"/>' +
+  '</svg>',
+  bag:
+  '<svg viewBox="0 0 460 200">' +
+    '<circle cx="398" cy="40" r="21" fill="#f7d774"/>' +
+    '<path d="M0 178 Q140 160 280 174 T460 170 V200 H0Z" fill="#2a9d8f" opacity=".45"/>' +
+    '<g><rect x="176" y="58" width="108" height="116" rx="26" fill="#e76f51"/><path d="M204 58 q26-26 52 0" fill="none" stroke="#c2502f" stroke-width="9" stroke-linecap="round"/><rect x="198" y="104" width="64" height="48" rx="12" fill="#fdf3dd"/><rect x="198" y="82" width="64" height="12" rx="6" fill="#c2502f"/><rect x="222" y="118" width="16" height="22" rx="4" fill="#a8d8ea"/></g>' +
+    '<g><rect x="116" y="120" width="20" height="48" rx="8" fill="#a8d8ea"/><rect x="121" y="108" width="10" height="14" rx="3" fill="#3d7ea6"/></g>' +
+    '<g><rect x="322" y="126" width="34" height="40" rx="6" fill="#f2a541"/><rect x="322" y="138" width="34" height="8" fill="#fdf3dd"/></g>' +
+    '<use href="#penguin-small" x="56" y="112" width="56" height="58"/>' +
+    '<use href="#penguin" x="368" y="96" width="72" height="75" transform="scale(-1 1) translate(-808 0)"/>' +
+  '</svg>'
+};
+
+var STAGES = [
+  {
+    tag:'ステージ 1', label:'大雨の夜', art:'rain',
+    title:'大雨の夜、<ruby>避難<rt>ひなん</rt></ruby>の知らせが来た',
+    story:'夜9時。雨の音がだんだん強くなってきました。スマホに自治体から「<ruby>警戒<rt>けいかい</rt></ruby>レベル3・高齢者等避難」の知らせが届きます。近くの川の水も増えているようです。',
+    q:'さて、家族でどうする？',
+    choices:[
+      { t:'すぐに避難所へ出かける', s:'荷物を持って、暗い道を歩いていく',
+        fb:'早めに動くのは大切な考え方です。ただ、夜の大雨では道に水がたまっていたり、側溝が見えなかったりして、移動そのものが危なくなることがあります。',
+        more:'出かける前に、避難所までの道が安全か、どこへ行くのかを確認しましょう。警戒レベル4「避難指示」が出るまでに避難を終えるのが目安とされています。平常時にハザードマップで自宅の危険度と避難先を見ておくと、夜でも迷いません。' },
+      { t:'家の2階に上がって様子を見る', s:'外に出るより、家の中の高い場所へ',
+        fb:'「垂直避難」と呼ばれる方法で、浸水が想定される場所では有効な場合があります。でも、土砂災害の危険がある場所や、浸水の深さが2階まで届く想定の場所では、家にいること自体が危ないこともあります。',
+        more:'垂直避難が合うかどうかは、住んでいる場所によって違います。ハザードマップで「自宅は浸水想定区域か」「土砂災害警戒区域か」を、晴れた日に家族で確かめておきましょう。' },
+      { t:'自治体の情報とハザードマップを確認する', s:'自分の家が危ない場所かどうかを調べる',
+        fb:'情報の確認は、判断の土台になります。警戒レベルは1から5まであり、レベル3は高齢者など避難に時間のかかる人の避難開始、レベル4は全員避難、レベル5はすでに災害が起きている可能性がある「緊急安全確保」です。',
+        more:'確認に時間をかけすぎると、動ける時間が減ってしまいます。「レベル4が出たら、迷わずここへ行く」と家族で決めておくと、確認と行動を両立できます。' }
+    ]
+  },
+  {
+    tag:'ステージ 2', label:'地震と停電', art:'quake',
+    title:'地震で家具が倒れ、停電した',
+    story:'大きな揺れが収まりました。部屋は真っ暗。棚が倒れて、本や食器が散らかっています。家族はみんな無事なようです。',
+    q:'まず何をする？',
+    choices:[
+      { t:'倒れた家具を起こして片付ける', s:'散らかった部屋を、早く元どおりに',
+        fb:'片付けたい気持ちは自然なことです。ただ、地震のあとは余震が来ることがあり、倒れた家具や割れたガラスでけがをしやすくなっています。',
+        more:'まずは靴をはいて足を守り、懐中電灯で足元を照らしながら家族の無事を確認しましょう。片付けは安全が確かめられてからでも遅くありません。' },
+      { t:'靴をはき、ライトで足元を照らして家族を確認する', s:'けがをしない準備をしてから動く',
+        fb:'足元のガラスや散らかった物から身を守る、よい第一歩です。ガスくさいときは、電気のスイッチに触れず、窓を開けて換気し、ガス会社や消防へ連絡しましょう。',
+        more:'枕元に靴と懐中電灯を置いておく、家具を固定しておく。平常時の小さな工夫が、この場面の安全を大きく変えます。' },
+      { t:'ろうそくに火をつけて明るくする', s:'停電の暗さを、火の明かりで',
+        fb:'明かりがほしい場面ですが、余震でろうそくが倒れると火災につながる危険があります。停電が復旧したときの「通電火災」にも注意が必要です。',
+        more:'明かりは懐中電灯やランタンが安心です。停電したら、火災を防ぐためにブレーカーを落としておく方法もあります。' }
+    ]
+  },
+  {
+    tag:'ステージ 3', label:'家族ばらばら', art:'apart',
+    title:'家族が別々の場所にいる',
+    story:'地震のとき、お父さんは仕事場、お母さんは家、子どもは学校。電話をかけても、なかなかつながりません。',
+    q:'家族の安否を、どう確かめる？',
+    choices:[
+      { t:'何度も電話をかけ続ける', s:'つながるまで、かけ直し続ける',
+        fb:'心配でかけ続けたくなるのは当然です。ただ、災害時は電話が集中してつながりにくくなり、かけ続けることで回線がさらに混み合ってしまうこともあります。',
+        more:'短いメッセージや、災害用伝言ダイヤル「171」、インターネットの「web171」は、電話よりつながりやすい場合があります。使い方を平常時に一度試しておくと安心です。' },
+      { t:'決めておいた集合場所と連絡方法を使う', s:'家族の約束どおりに動く',
+        fb:'事前に決めた約束があると、連絡が取れなくても「どこへ行けば会えるか」が分かります。学校や職場の引き取り・待機のルールも合わせて確認しておくと、なお安心です。',
+        more:'集合場所は「第1候補・第2候補」の2つを決めておくのがおすすめ。家族の連絡先を書いた紙を、子どものランドセルや財布に入れておくのも一つの方法です。' },
+      { t:'家族を探しに歩き回る', s:'心配だから、迎えに行って探す',
+        fb:'会いに行きたい気持ちはよく分かります。でも、移動中に余震や倒壊に遭ったり、家族とすれ違ってしまったりする心配があります。',
+        more:'まずは自分の安全を確保して、決めた集合場所へ。探し回る前に、伝言サービスや学校・職場からの連絡を確認しましょう。' }
+    ]
+  },
+  {
+    tag:'ステージ 4', label:'近所の人', art:'neighbor',
+    title:'近所の人が困っていそう',
+    story:'避難所へ向かう道で、近所に住む高齢の方が、重そうな荷物を持って立ち止まっています。家族も一緒です。',
+    q:'どう声をかける？',
+    choices:[
+      { t:'何もせず通り過ぎる', s:'自分たちも大変だから、まずは家族を優先',
+        fb:'まず自分と家族の安全を確保することは、決して間違いではありません。支援する側がけがをしてしまっては、助けられる人も減ってしまいます。',
+        more:'余裕があるときに「大丈夫ですか」と声をかけるだけでも、その人の安心につながります。無理のない範囲で、できることを考えるのが共助の第一歩です。' },
+      { t:'「大丈夫ですか？」と声をかけ、できることを聞く', s:'何に困っているか、本人に聞いてみる',
+        fb:'声かけは、困りごとの中身を知る一番の方法です。「荷物を持ちましょうか」「一緒に歩きましょうか」と、具体的に聞くと相手も答えやすくなります。',
+        more:'自分だけで抱え込まず、周りの人と役割を分け合うこともできます。日ごろのあいさつで顔の見える関係があると、こういう場面で声をかけやすくなります。' },
+      { t:'一人で全部手伝おうとする', s:'荷物も全部持って、最後まで付き添う',
+        fb:'優しい気持ちからの行動です。ただ、無理をして自分がけがをしたり、家族と離れてしまったりすると、かえって大変なことになる場合があります。',
+        more:'「できる範囲」を決めて、周りの人や避難所のスタッフにつなぐことも立派な支援です。共助は、強制ではなく、話し合って役割を分けることから始まります。' }
+    ]
+  },
+  {
+    tag:'ステージ 5', label:'日ごろの備え', art:'bag',
+    title:'晴れた日曜日の、備えの時間',
+    story:'今日は晴れ。家族で非常持ち出し袋を見直すことにしました。中身をどうしようか、相談中です。',
+    q:'どんな備えにする？',
+    choices:[
+      { t:'水とお菓子だけ入れる', s:'とりあえず、食べ物と飲み物があれば',
+        fb:'水と食料は備えの中心です。目安は家族の人数分で3日分ほど。ただ、常備薬や眼鏡、赤ちゃんやペットに必要なものなど、家族ごとに欠かせないものもあります。',
+        more:'「わが家にしか要らないもの」を家族で出し合ってみましょう。充電器や現金、保険証のコピーなども役立つことがあります。' },
+      { t:'家族それぞれの必要なものを入れて、背負って歩いてみる', s:'実際に持って、重さと使いやすさを確かめる',
+        fb:'背負って歩いてみると、「重すぎて運べない」「子どもには大きすぎる」といったことが分かります。置き場所は、玄関の近くなど、すぐ持ち出せる場所がおすすめです。',
+        more:'食料は、普段食べるものを少し多めに買って回していく「ローリングストック」が続けやすい方法です。半年に一度、家族で中身を見直す日を決めましょう。' },
+      { t:'買った防災セットを箱のまま押し入れへ', s:'買ってあるから、きっと大丈夫',
+        fb:'備えを用意したこと自体は大きな一歩です。ただ、箱の中身を知らないと、いざというときに使い方が分からなかったり、賞味期限が切れていたりすることがあります。',
+        more:'一度開けて、家族みんなで中身を見てみましょう。足りないものを足して、すぐ持ち出せる場所へ移すだけで、備えの力がぐっと上がります。' }
+    ]
+  }
+];
+
+var STEPS = [
+  { icon:'地図', t:'ハザードマップを家族で見る', s:'自宅がどんな場所か、避難先はどこかを確かめる',
+    sub:'自治体のホームページや配布物で確認できます。避難所までの道も一緒に見てみましょう。' },
+  { icon:'約束', t:'家族の集合場所を決める', s:'連絡が取れないとき、どこで会うかを約束する',
+    sub:'第1候補と第2候補の2か所を決めて、紙に書いて貼っておくのがおすすめです。' },
+  { icon:'夜', t:'枕元に靴と懐中電灯を置く', s:'夜の地震でも、足を守って動けるように',
+    sub:'今夜からできる一歩です。家具の固定も、できるところから少しずつ。' },
+  { icon:'袋', t:'持ち出し袋を背負って歩いてみる', s:'重さと中身を、家族で確かめる',
+    sub:'重すぎたら中身を見直して、玄関の近くなど持ち出しやすい場所へ。' },
+  { icon:'あいさつ', t:'近所の人にあいさつする', s:'顔の見える関係が、まちの備えになる',
+    sub:'「おはようございます」の一言から。無理のない範囲で、少しずつ。' }
+];
+
+var state = { stage:0, picks:[] };
+var $ = function(id){ return document.getElementById(id); };
+
+/* build progress path */
+var pathEl = $('path');
+STAGES.forEach(function(st,i){
+  var n = document.createElement('div');
+  n.className = 'node'; n.id = 'node-'+i;
+  n.innerHTML = '<div class="dot">'+(i+1)+'</div><div class="lbl">'+st.label+'</div>';
+  pathEl.appendChild(n);
+});
+
+function show(id){
+  ['scr-start','scr-stage','scr-final','scr-clear'].forEach(function(s){
+    $(s).classList.toggle('active', s===id);
+  });
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+function updateMap(){
+  $('mapbar').hidden = false;
+  var cur = Math.min(state.stage, 4);
+  $('mapcap').innerHTML = state.stage>=5 ? '<b>クリア！</b>' : '<b>ステージ '+(cur+1)+'</b> / 5';
+  STAGES.forEach(function(_,i){
+    var n = $('node-'+i);
+    n.className = 'node' + (i<state.stage ? ' done' : (i===state.stage ? ' now' : ''));
+    n.querySelector('.dot').textContent = i<state.stage ? '✓' : (i+1);
+  });
+  var pct = state.stage>=5 ? 100 : (state.stage/4)*100;
+  $('pathfill').style.width = 'calc((100% - 40px) * '+(pct/100)+')';
+}
+
+function renderStage(){
+  var st = STAGES[state.stage];
+  updateMap();
+  $('stage-tag').textContent = st.tag + '　' + st.label;
+  $('stage-title').innerHTML = st.title;
+  $('scene-art').innerHTML = SCENES_ART[st.art];
+  $('stage-story').innerHTML = st.story;
+  $('stage-q').textContent = st.q;
+  $('feedback').classList.remove('show');
+  var box = $('choices'); box.innerHTML = '';
+  var letters = ['A','B','C'];
+  st.choices.forEach(function(c,i){
+    var b = document.createElement('button');
+    b.className = 'choice';
+    b.innerHTML = '<span class="letter">'+letters[i]+'</span><span><span class="t">'+c.t+'</span><span class="s">'+c.s+'</span></span>';
+    b.addEventListener('click', function(){ pick(i, b); });
+    box.appendChild(b);
+  });
+  $('btn-next').textContent = state.stage===4 ? 'さいごの選択へ ▶' : 'つぎのステージへ ▶';
+  show('scr-stage');
+}
+
+function pick(i, btn){
+  var st = STAGES[state.stage];
+  var c = st.choices[i];
+  state.picks[state.stage] = { stage: st.label, choice: c.t };
+  var btns = $('choices').querySelectorAll('.choice');
+  btns.forEach(function(b){ b.disabled = true; });
+  btn.classList.add('picked');
+  $('fb-title').innerHTML = '<span class="pen"><svg viewBox="0 0 100 104" width="30" height="31"><use href="#penguin-small"/></svg></span>その選択だと、こんなことが起きるかも';
+  $('fb-body').textContent = c.fb;
+  $('fb-more').textContent = c.more;
+  var fb = $('feedback');
+  fb.classList.add('show');
+  setTimeout(function(){ fb.scrollIntoView({behavior:'smooth', block:'nearest'}); }, 120);
+}
+
+$('btn-next').addEventListener('click', function(){
+  state.stage++;
+  if(state.stage < 5){ renderStage(); }
+  else { updateMap(); renderFinal(); }
+});
+
+function renderFinal(){
+  var box = $('step-choices'); box.innerHTML = '';
+  STEPS.forEach(function(s){
+    var b = document.createElement('button');
+    b.className = 'step-choice';
+    b.innerHTML = '<span class="ic" aria-hidden="true">'+s.icon+'</span><span class="t">'+s.t+'</span><span class="s">'+s.s+'</span>';
+    b.addEventListener('click', function(){ clear(s); });
+    box.appendChild(b);
+  });
+  show('scr-final');
+}
+
+function clear(step){
+  state.stage = 5; updateMap();
+  $('today-val').textContent = step.t;
+  $('today-sub').textContent = step.sub;
+  var ol = $('recap-list'); ol.innerHTML = '';
+  state.picks.forEach(function(p,i){
+    var li = document.createElement('li');
+    li.innerHTML = '<span class="n">'+(i+1)+'</span><span><b>'+p.stage+'</b>：'+p.choice+'</span>';
+    ol.appendChild(li);
+  });
+  show('scr-clear');
+  confetti();
+}
+
+function confetti(){
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var wrap = document.createElement('div'); wrap.className = 'confetti';
+  var colors = ['#f2a541','#2a9d8f','#e76f51','#a8d8ea','#f7d774'];
+  for(var i=0;i<70;i++){
+    var p = document.createElement('i');
+    p.style.left = Math.random()*100+'%';
+    p.style.background = colors[i%colors.length];
+    p.style.animationDuration = (2.2+Math.random()*1.8)+'s';
+    p.style.animationDelay = (Math.random()*0.7)+'s';
+    p.style.transform = 'rotate('+(Math.random()*360)+'deg)';
+    wrap.appendChild(p);
+  }
+  document.body.appendChild(wrap);
+  setTimeout(function(){ wrap.remove(); }, 5200);
+}
+
+function startQuest(){
+  state.stage = 0; state.picks = [];
+  renderStage();
+}
+$('btn-start').addEventListener('click', startQuest);
+$('btn-again').addEventListener('click', startQuest);
+$('btn-top').addEventListener('click', function(){
+  $('mapbar').hidden = true;
+  show('scr-start');
+});
+</script>
+</body>
+</html>
